@@ -4,6 +4,7 @@ import { ChapterModule, SlideData, PhotoItem, SmartArtNode } from '../types/cour
 import { MathRenderer } from './MathRenderer';
 import { FormattedMathText } from './FormattedMathText';
 import { Chapter1Visuals } from './Chapter1Visuals';
+import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import {
   ChevronLeft,
   ChevronRight,
@@ -26,6 +27,8 @@ import {
 
 interface PresentationViewerProps {
   chapter: ChapterModule;
+  initialSlideIndex?: number;
+  onSlideChange?: (slideIndex: number) => void;
   onOpenLab?: (preset?: 'setting-out' | 'whole-to-part' | 'cut-fill' | 'diagonal-check') => void;
 }
 
@@ -67,17 +70,28 @@ const accentStyles: Record<
 
 export const PresentationViewer: React.FC<PresentationViewerProps> = ({
   chapter,
+  initialSlideIndex = 0,
+  onSlideChange,
   onOpenLab,
 }) => {
-  const [currentSlideIdx, setCurrentSlideIdx] = useState(0);
+  const slides = chapter.slides;
+  const totalSlides = slides.length;
+  const clampedInit = Math.max(0, Math.min(initialSlideIndex, Math.max(0, totalSlides - 1)));
+  const [currentSlideIdx, setCurrentSlideIdx] = useState(clampedInit);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isOverview, setIsOverview] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoItem | null>(null);
 
-  const slides = chapter.slides;
-  const totalSlides = slides.length;
+  useEffect(() => {
+    setCurrentSlideIdx(Math.max(0, Math.min(initialSlideIndex, Math.max(0, totalSlides - 1))));
+  }, [initialSlideIndex, totalSlides]);
+
+  useEffect(() => {
+    onSlideChange?.(currentSlideIdx);
+  }, [currentSlideIdx, onSlideChange]);
+
   const slide = slides[currentSlideIdx] || slides[0];
 
   const goNext = useCallback(() => {
@@ -417,7 +431,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
               </div>
               <div className="flex items-center gap-2">
                 <a
-                  href={zoomedPhoto.url}
+                  href={resolvePublicAssetUrl(zoomedPhoto.url)}
                   download
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
@@ -436,7 +450,7 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
             </div>
             <div className="max-h-[75vh] overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-950 flex items-center justify-center">
               <img
-                src={zoomedPhoto.url}
+                src={resolvePublicAssetUrl(zoomedPhoto.url)}
                 alt={zoomedPhoto.caption}
                 referrerPolicy="no-referrer"
                 className="max-h-[75vh] w-auto object-contain"
@@ -495,7 +509,7 @@ const ResilientSlidePhoto: React.FC<{
           </div>
         ) : (
           <img
-            src={photo.url}
+            src={resolvePublicAssetUrl(photo.url)}
             alt={photo.caption}
             referrerPolicy="no-referrer"
             onError={() => setFailed(true)}
@@ -753,7 +767,7 @@ const SlideContentRenderer: React.FC<{
                     }`}
                   >
                     <img
-                      src={p.url}
+                      src={resolvePublicAssetUrl(p.url)}
                       alt={p.caption}
                       referrerPolicy="no-referrer"
                       className="w-16 h-12 rounded-lg object-cover shrink-0 bg-slate-200 dark:bg-slate-800"

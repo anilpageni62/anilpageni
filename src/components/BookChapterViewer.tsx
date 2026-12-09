@@ -3,6 +3,7 @@ import { ChapterModule, PhotoItem } from '../types/courseTypes';
 import { MathRenderer } from './MathRenderer';
 import { FormattedMathText } from './FormattedMathText';
 import { Chapter1Visuals } from './Chapter1Visuals';
+import { resolvePublicAssetUrl } from '../utils/assetUrl';
 import {
   BookOpen,
   Printer,
@@ -232,7 +233,7 @@ export const BookChapterViewer: React.FC<BookChapterViewerProps> = ({ chapter })
                   >
                     <div className="h-44 overflow-hidden bg-slate-200">
                       <img
-                        src={photo.url}
+                        src={resolvePublicAssetUrl(photo.url)}
                         alt={photo.caption}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
@@ -321,7 +322,7 @@ export const BookChapterViewer: React.FC<BookChapterViewerProps> = ({ chapter })
               </button>
             </div>
             <img
-              src={zoomedPhoto.url}
+              src={resolvePublicAssetUrl(zoomedPhoto.url)}
               alt={zoomedPhoto.caption}
               referrerPolicy="no-referrer"
               className="w-full max-h-[75vh] object-contain rounded-xl bg-slate-100"

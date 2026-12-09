@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { COURSE_MODULES } from './data/chapter1Data';
 import { CourseHome } from './components/CourseHome';
 import { SyllabusGuide } from './components/SyllabusGuide';
@@ -9,19 +9,82 @@ import { Presentation, BookOpen, ArrowLeft } from 'lucide-react';
 
 type NavTab = 'home' | 'syllabus' | 'deck' | 'book' | 'lab';
 
+function parseHashRoute(): {
+  tab: NavTab;
+  chapterId: string;
+  openDirectly: boolean;
+  slideIndex: number;
+} {
+  if (typeof window === 'undefined') {
+    return { tab: 'home', chapterId: 'ch1', openDirectly: true, slideIndex: 0 };
+  }
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (!raw || raw === 'home') {
+    return { tab: 'home', chapterId: 'ch1', openDirectly: true, slideIndex: 0 };
+  }
+  const parts = raw.split('/');
+  const head = parts[0] as NavTab;
+  if (head === 'syllabus' || head === 'lab') {
+    return { tab: head, chapterId: 'ch1', openDirectly: true, slideIndex: 0 };
+  }
+  if (head === 'deck' || head === 'book') {
+    const chId = parts[1] || 'ch1';
+    const slideMatch = parts[2]?.match(/^slide-(\d+)$/);
+    const slideIdx = slideMatch ? Math.max(0, Number(slideMatch[1]) - 1) : 0;
+    return {
+      tab: head,
+      chapterId: chId,
+      openDirectly: parts.length >= 2,
+      slideIndex: slideIdx,
+    };
+  }
+  return { tab: 'home', chapterId: 'ch1', openDirectly: true, slideIndex: 0 };
+}
+
 export default function App() {
-  const [activeNav, setActiveNav] = useState<NavTab>('home');
-  const [selectedChapterId, setSelectedChapterId] = useState<string>('ch1');
-  const [isViewingChapter, setIsViewingChapter] = useState<boolean>(true);
+  const initial = parseHashRoute();
+  const [activeNav, setActiveNav] = useState<NavTab>(initial.tab);
+  const [selectedChapterId, setSelectedChapterId] = useState<string>(initial.chapterId);
+  const [isViewingChapter, setIsViewingChapter] = useState<boolean>(initial.openDirectly);
+  const [slideIndex, setSlideIndex] = useState<number>(initial.slideIndex);
   const [labPreset, setLabPreset] = useState<LabTab>('setting-out');
 
   const activeChapter =
     COURSE_MODULES.find((c) => c.id === selectedChapterId) || COURSE_MODULES[0];
 
+  const syncHash = useCallback(
+    (tab: NavTab, chapterId: string, openDirectly: boolean, sIdx: number) => {
+      if (typeof window === 'undefined') return;
+      let nextHash = `#/${tab}`;
+      if ((tab === 'deck' || tab === 'book') && openDirectly) {
+        nextHash = tab === 'deck' ? `#/deck/${chapterId}/slide-${sIdx + 1}` : `#/book/${chapterId}`;
+      }
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      setActiveNav(parsed.tab);
+      setSelectedChapterId(parsed.chapterId);
+      setIsViewingChapter(parsed.openDirectly);
+      setSlideIndex(parsed.slideIndex);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const navigateTo = (tab: NavTab, chapterId?: string, openDirectly = false) => {
+    const targetCh = chapterId || selectedChapterId || 'ch1';
     setActiveNav(tab);
     if (chapterId) setSelectedChapterId(chapterId);
     setIsViewingChapter(openDirectly);
+    if (tab !== 'deck') setSlideIndex(0);
+    syncHash(tab, targetCh, openDirectly, tab === 'deck' ? 0 : slideIndex);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -131,9 +194,7 @@ export default function App() {
           <ChapterDirectory
             mode={activeNav}
             onOpenChapter={(id) => {
-              setSelectedChapterId(id);
-              setIsViewingChapter(true);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              navigateTo(activeNav, id, true);
             }}
           />
         )}
@@ -143,7 +204,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-3 flex-wrap pb-2 border-b border-slate-200 print:hidden">
               <button
                 type="button"
-                onClick={() => setIsViewingChapter(false)}
+                onClick={() => navigateTo('deck', selectedChapterId, false)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -155,6 +216,11 @@ export default function App() {
             </div>
             <PresentationViewer
               chapter={activeChapter}
+              initialSlideIndex={slideIndex}
+              onSlideChange={(idx) => {
+                setSlideIndex(idx);
+                syncHash('deck', activeChapter.id, true, idx);
+              }}
               onOpenLab={(preset) => {
                 if (preset) setLabPreset(preset);
                 navigateTo('lab');
@@ -168,7 +234,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-3 flex-wrap pb-2 border-b border-slate-200 print:hidden">
               <button
                 type="button"
-                onClick={() => setIsViewingChapter(false)}
+                onClick={() => navigateTo('book', selectedChapterId, false)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
