@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* =========================================================================
+   Unified Responsive Scaling System for KaTeX Formulas
+   ========================================================================= */
+.math-responsive {
+  font-size: 1.15rem;
+  line-height: 1.48;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.65rem 0.35rem;
+  margin: 0.45rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.math-responsive .katex-display-inner {
+  margin: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .math-responsive {
+    font-size: 1.3rem;
+    padding: 0.75rem 0.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .math-responsive {
+    font-size: 1.45rem;
+    padding: 0.85rem 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .math-responsive {
+    font-size: 1.6rem;
+    padding: 0.9rem 0.5rem;
+  }
+}
+
+.math-responsive .katex-display {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 1em !important;
+}
+
+.math-responsive .katex {
+  font-size: 1em !important;
+  text-rendering: optimizeLegibility;
+}
+
+.katex-inline {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 0.1em;
+  font-size: 1em !important;
+  vertical-align: baseline;
+}
+
+.katex-inline .katex {
+  font-size: 1em !important;
+  text-rendering: optimizeLegibility;
+}
+
+/* Smooth print styles for study sheet / handout printing */
+@media print {
+  header,
+  footer,
+  .print\:hidden {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
