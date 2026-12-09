@@ -5,6 +5,7 @@ import { MathRenderer } from './MathRenderer';
 import { FormattedMathText } from './FormattedMathText';
 import { Chapter1Visuals } from './Chapter1Visuals';
 import { resolvePublicAssetUrl } from '../utils/assetUrl';
+import { exportChapterDeckToPptx } from '../utils/pptxExport';
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,7 @@ import {
   AlertTriangle,
   Compass,
   FlaskConical,
+  FileDown,
 } from 'lucide-react';
 
 interface PresentationViewerProps {
@@ -83,6 +85,20 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
   const [showNotes, setShowNotes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [zoomedPhoto, setZoomedPhoto] = useState<PhotoItem | null>(null);
+  const [exportStatus, setExportStatus] = useState<string>('');
+  const [isExportingPptx, setIsExportingPptx] = useState(false);
+
+  const handleDownloadPptx = async () => {
+    if (isExportingPptx) return;
+    setIsExportingPptx(true);
+    setExportStatus('Preparing PPTX...');
+    try {
+      await exportChapterDeckToPptx(chapter, (msg) => setExportStatus(msg));
+    } finally {
+      setIsExportingPptx(false);
+      setExportStatus('');
+    }
+  };
 
   useEffect(() => {
     setCurrentSlideIdx(Math.max(0, Math.min(initialSlideIndex, Math.max(0, totalSlides - 1))));
@@ -207,6 +223,21 @@ export const PresentationViewer: React.FC<PresentationViewerProps> = ({
             aria-label="Toggle Projector Dark or Light Mode"
           >
             {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPptx}
+            disabled={isExportingPptx}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer disabled:opacity-50 ${
+              isDarkMode
+                ? 'border-amber-500/40 bg-amber-950/40 hover:bg-amber-900/50 text-amber-200'
+                : 'border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900'
+            }`}
+            title="Download Lecture Deck as PowerPoint (.pptx)"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>{isExportingPptx ? exportStatus || 'Exporting...' : 'Download PPTX'}</span>
           </button>
 
           <button

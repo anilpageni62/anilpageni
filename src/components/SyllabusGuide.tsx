@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { CONSTRUCTION_SURVEY_SYLLABUS } from '../data/syllabusData';
 import { ChapterModule } from '../types/courseTypes';
+import { exportChapterDeckToPptx } from '../utils/pptxExport';
+import { exportChapterBookToPdf } from '../utils/pdfExport';
 import {
   ChevronDown,
   ChevronUp,
@@ -9,6 +11,7 @@ import {
   FlaskConical,
   BookMarked,
   ClipboardCheck,
+  FileDown,
 } from 'lucide-react';
 
 interface SyllabusGuideProps {
@@ -27,6 +30,7 @@ export const SyllabusGuide: React.FC<SyllabusGuideProps> = ({
   onOpenLab,
 }) => {
   const [filter, setFilter] = useState<SyllabusFilter>('all');
+  const [busyExport, setBusyExport] = useState<'pptx' | 'pdf' | null>(null);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
     CONSTRUCTION_SURVEY_SYLLABUS.chapters.forEach((c) => {
@@ -224,6 +228,38 @@ export const SyllabusGuide: React.FC<SyllabusGuideProps> = ({
                         >
                           <FlaskConical className="w-3.5 h-3.5 text-amber-600" />
                           <span>Field Lab</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExport !== null}
+                          onClick={async () => {
+                            setBusyExport('pptx');
+                            try {
+                              await exportChapterDeckToPptx(mod);
+                            } finally {
+                              setBusyExport(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          <span>{busyExport === 'pptx' ? 'Exporting...' : 'PPTX'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExport !== null}
+                          onClick={async () => {
+                            setBusyExport('pdf');
+                            try {
+                              await exportChapterBookToPdf(mod);
+                            } finally {
+                              setBusyExport(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-900 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          <span>{busyExport === 'pdf' ? 'Exporting...' : 'Book PDF'}</span>
                         </button>
                       </div>
                     )}

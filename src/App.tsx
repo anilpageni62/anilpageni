@@ -5,7 +5,9 @@ import { SyllabusGuide } from './components/SyllabusGuide';
 import { PresentationViewer } from './components/PresentationViewer';
 import { BookChapterViewer } from './components/BookChapterViewer';
 import { FieldLabSimulations, LabTab } from './components/FieldLabSimulations';
-import { Presentation, BookOpen, ArrowLeft } from 'lucide-react';
+import { exportChapterDeckToPptx } from './utils/pptxExport';
+import { exportChapterBookToPdf } from './utils/pdfExport';
+import { Presentation, BookOpen, ArrowLeft, FileDown } from 'lucide-react';
 
 type NavTab = 'home' | 'syllabus' | 'deck' | 'book' | 'lab';
 
@@ -270,6 +272,26 @@ const ChapterDirectory: React.FC<{
   mode: 'deck' | 'book';
   onOpenChapter: (id: string) => void;
 }> = ({ mode, onOpenChapter }) => {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string>('');
+
+  const handleDownload = async (id: string) => {
+    const ch = COURSE_MODULES.find((c) => c.id === id);
+    if (!ch || busyId) return;
+    setBusyId(id);
+    setStatusMsg(mode === 'deck' ? 'Building PPTX...' : 'Building PDF...');
+    try {
+      if (mode === 'deck') {
+        await exportChapterDeckToPptx(ch, setStatusMsg);
+      } else {
+        await exportChapterBookToPdf(ch, setStatusMsg);
+      }
+    } finally {
+      setBusyId(null);
+      setStatusMsg('');
+    }
+  };
+
   return (
     <section className="space-y-5">
       <div className="border-b border-slate-200 pb-4 space-y-1">
@@ -277,13 +299,14 @@ const ChapterDirectory: React.FC<{
           {mode === 'deck' ? 'Interactive Lecture Decks' : 'Course Textbook Chapters'}
         </h1>
         <p className="text-sm text-slate-600">
-          Chapter 1 is live with full slides, site photos, KaTeX math, animated sketches, and SmartArt. Chapters 2–9 are indexed per the official syllabus.
+          Chapter 1 is live with full slides, site photos, KaTeX math, animated sketches, and SmartArt. Download the Deck in PPTX or Textbook in PDF.
         </p>
       </div>
 
       <div className="space-y-3">
         {COURSE_MODULES.map((ch) => {
           const isReady = ch.status === 'ready';
+          const isBusy = busyId === ch.id;
           return (
             <div
               key={ch.id}
@@ -311,25 +334,42 @@ const ChapterDirectory: React.FC<{
                 <p className="text-xs sm:text-sm text-slate-600">{ch.summary}</p>
               </div>
 
-              <div className="shrink-0">
+              <div className="flex items-center flex-wrap gap-2 shrink-0">
                 {isReady ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenChapter(ch.id)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer"
-                  >
-                    {mode === 'deck' ? (
-                      <>
-                        <Presentation className="w-4 h-4" />
-                        <span>Open Deck</span>
-                      </>
-                    ) : (
-                      <>
-                        <BookOpen className="w-4 h-4" />
-                        <span>Read Textbook</span>
-                      </>
-                    )}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenChapter(ch.id)}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+                    >
+                      {mode === 'deck' ? (
+                        <>
+                          <Presentation className="w-4 h-4" />
+                          <span>Open Deck</span>
+                        </>
+                      ) : (
+                        <>
+                          <BookOpen className="w-4 h-4" />
+                          <span>Read Textbook</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(ch.id)}
+                      disabled={isBusy}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      <FileDown className={`w-4 h-4 ${mode === 'deck' ? 'text-amber-600' : 'text-rose-600'}`} />
+                      <span>
+                        {isBusy
+                          ? statusMsg || 'Exporting...'
+                          : mode === 'deck'
+                            ? 'Download PPTX'
+                            : 'Download Book PDF'}
+                      </span>
+                    </button>
+                  </>
                 ) : (
                   <span className="text-xs font-medium text-slate-400">
                     Syllabus Indexed · Materials Upcoming
